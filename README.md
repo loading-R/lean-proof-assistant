@@ -13,7 +13,7 @@
 
 ## 下载与安装
 
-**打包版下载（推荐）**：[GitHub Releases · latest](https://github.com/loading-R/lean-proof-assistant/releases/latest) → 下载 **`lean-proof-coach-0.9.0.vsix`**（约 0.31 MB）。
+**打包版下载（推荐）**：[GitHub Releases · latest](https://github.com/loading-R/lean-proof-assistant/releases/latest) → 下载 **`lean-proof-coach-0.9.0.vsix`**（约 0.32 MB）。
 
 安装方式（二选一）：
 
@@ -114,6 +114,22 @@
 
 ---
 
+## 与内置 GitHub Copilot 相比（为什么还需要它）
+
+内置 GitHub Copilot 是优秀的**通用编程助手**（agent mode、MCP、自定义 agents、BYOK/多模型等，且仍在快速演进）。本插件不是要替代它，而是把 **Lean 4 + Mathlib 的证明工作流**做成默认能力——下面这些环节 Copilot 也能通过读文件、跑终端、自定义指令做到，但需要你自己搭；本插件把它们做成了开箱即用的闭环：
+
+| 维度 | 内置 GitHub Copilot（通用默认体验） | 本插件（Lean 4 + Mathlib 专用） |
+| --- | --- | --- |
+| 定理名可靠性 | 依赖模型记忆 + 读源码/终端；Mathlib 名称容易凭记忆猜错（Lean 社区常见反馈），需要自己提示去查 | **先查证再编译**：`mathlib-query` 工具循环（本地 Lean `#check` + Loogle）核实名字/类型/模块；fill 遇到 unknown 名字自动把查证建议附到下一轮修复；有专门的「定理名称查询」模式返回真实类型与核实状态 |
+| 机械补全 | 通用 agent 可能直接改写/补完证明；没有硬性的“机械/非机械”政策 | **确定性护栏**：3 次编译尝试、单洞 ≤10 行、超出回退该声明、3 次失败整体回退为原文件；非机械洞保留 `sorry` + TODO，不把坏代码交给你 |
+| 解释报错 | 通用聊天，容易把所有错误一起解释或直接给完整修复 | **诊断卡片 + 单选一条报错**：只把所选诊断发给模型；自动切到解释模式（显示/prompt 一致）；固定输出归类→根因→修改，`have ... := by sorry` 留空，尽量不直接给报错处完整证明；不要求编译 |
+| Lean 上下文 | 通用编辑器上下文 | 自动带入 **Lean LSP 目标状态**、诊断（选区时只取选区内）；有选区时**只发选中部分**，整份文件只留本地用于 Lean 校验，不进 prompt |
+| 应用修改 | 直接编辑/补丁，质量依赖模型 | 最小 diff（整文件/声明/选区/插入）+ 相似度/删除比例/截断安全阀 + 应用后自动 Lean 校验 + 失败继续修复；避免整文件被截断内容静默覆盖 |
+| 可审计与可定制 | 闭源；可通过 instructions/skills/MCP 扩展 | **开源**（扩展 + 本地 Python 后端 + 提示词）；中文/英文各 4 份提示词直接可改，另有 `promptAppend` 追加设置；机械判据、10 行阈值、3 次上限在本地确定性实现，可审计/可改 |
+| 计费与平台 | Copilot 订阅或 BYOK/本地模型 | 自备 Key（OpenAI 兼容 / Anthropic / 自定义 Base URL）或 **Codex 订阅**；每平台独立 Key 存本地密钥库；不强制 Copilot 订阅 |
+
+**什么时候仍用内置 Copilot**：通用编程、多文件重构、终端/脚手架、PR review、非 Lean 任务，以及需要 MCP/自定义 agent 的复杂工程；本插件专注 Lean 证明，两者可以并存。上面的对比是“默认工作流”的差异，不是否认 Copilot 的可扩展性；如果你已经为 Lean 配好 Copilot 的自定义指令/工具，也可以按自己的偏好在两者间选择。
+
 ## 界面与交互
 
 - **Header**：标题 + 版本 + 后端状态点；右侧 **＋ 新建会话**、**⋯ 菜单**（顶部语言区 `中文 / English`，以及查询定理名称、设置/清除 API Key、Codex 登录/状态、VS Code 设置、系统提示词、提示词文件、上下文文件、校验当前文件、重启后端、查看日志）。
@@ -210,7 +226,7 @@
 - 后端 **615** 项单测、静态 **42** 项、协议 **23** 项（5 个真实 API 用例默认 skip）全通过；真实 API live **5/5**（fill / explain / lookup 中文 / lookup 英文 / cancel）。
 - 扩展壳 mock **26/26**；Webview 真实模板 Chrome CDP **19/19 × 360/280** 视口，加英文模板/旧模板/稀疏模板/旧 state 用例；中英文 280–500px 无横向溢出。
 - 真实 VS Code 冒烟：扩展/后端 `0.9.0`、Webview、6 平台、LSP goals 1 个（约 5.4s）。
-- 打包 **34 文件 / 0.31 MB**，隔离试装通过；Release 附件即该 VSIX。
+- 打包 **34 文件 / 0.32 MB**，隔离试装通过；Release 附件即该 VSIX。
 - 真实 API 验证覆盖：中/英文定理查询返回 `Even.add` 及真实类型/模块；fill 先查证后编译通过；explain 不跑 Lean 校验；取消/截断/回退路径。
 
 本地复现：

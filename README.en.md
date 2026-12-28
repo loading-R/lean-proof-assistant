@@ -12,7 +12,7 @@ A VS Code assistant for **Lean 4 + Mathlib**: fill mechanical steps, explain Lea
 
 ## Download & install
 
-**Download (recommended):** [GitHub Releases · latest](https://github.com/loading-R/lean-proof-assistant/releases/latest) → **`lean-proof-coach-0.9.0.vsix`** (about 0.31 MB).
+**Download (recommended):** [GitHub Releases · latest](https://github.com/loading-R/lean-proof-assistant/releases/latest) → **`lean-proof-coach-0.9.0.vsix`** (about 0.32 MB).
 
 Install:
 
@@ -82,6 +82,22 @@ Describe a mathematical fact in natural language (or use the 4th empty-state exa
   2. Select **Codex (ChatGPT Subscription)** in the composer's provider dropdown; keep the default model (or set a Codex model id in settings).
 - CLI path: `leanProofCoach.codexPath` → `CODEX_CLI_PATH` → bundled ChatGPT.app CLI → `codex` on PATH. Runs read-only and strips `OPENAI_API_KEY`/`CODEX_API_KEY`/`OPENAI_BASE_URL`. Not signed in → fast, friendly error. Real logged-in Codex chat needs your own ChatGPT login.
 
+## How it compares with built-in GitHub Copilot
+
+Built-in GitHub Copilot is an excellent **general-purpose coding assistant** (agent mode, MCP, custom agents, BYOK/multiple models, and evolving quickly). This extension is not a replacement: it turns the **Lean 4 + Mathlib proof workflow** into the default experience. Copilot can also do these things by reading files, running a terminal, and using custom instructions — but you have to wire them yourself; this plugin ships them as an out-of-the-box, deterministic loop:
+
+| Area | Built-in GitHub Copilot (general default workflow) | This extension (Lean 4 + Mathlib focused) |
+| --- | --- | --- |
+| Theorem-name reliability | Relies on model memory + reading source/terminal; Mathlib names are easily guessed wrong (a common Lean-community report) unless you prompt it to verify | **Verify before compiling**: a `mathlib-query` tool loop (local Lean `#check` + Loogle) checks names/types/modules; fill attaches verification suggestions to the next repair prompt on unknown names; a dedicated **Look Up Theorems** mode returns real types with verification status |
+| Mechanical completion | General agent may rewrite/complete proofs; no hard "mechanical vs non-mechanical" policy | **Deterministic guardrails**: 3 compile attempts, ≤10 lines per hole, revert that declaration if over; revert the whole file after 3 failures; non-mechanical holes keep `sorry` + TODO — no broken code handed back |
+| Error explanation | General chat; may explain all errors at once or hand over a full fix | **Diagnostic card + select one error**: only the selected diagnostic is sent; mode auto-switches to Explain Lean Error (UI == prompt); structured classification → root cause → fix, `have ... := by sorry` left blank, avoids giving the complete proof at the error; no compilation required |
+| Lean context | General editor context | Automatic **Lean LSP goal state** and diagnostics (selection-filtered); with a selection only the selected text is sent, while the full file stays local for Lean checks and never enters the prompt |
+| Applying edits | Direct edits/patches; quality depends on the model | Minimal-diff strategies (full-file/declaration/selection/insert) + similarity/deletion/truncation safety gates + post-apply Lean check + auto-fix loop; avoids silent whole-file overwrite by truncated output |
+| Auditability & customization | Closed source; extensible via instructions/skills/MCP | **Open source** (extension + local Python backend + prompts); 8 prompt files (zh/en) directly editable plus `promptAppend` settings; mechanical rules, 10-line threshold and 3-attempt cap are deterministic and auditable/local |
+| Billing & providers | Copilot subscription or BYOK/local models | Your own keys (OpenAI-compatible / Anthropic / custom base URL) or a **Codex subscription**; per-provider keys in local SecretStorage; no Copilot subscription required |
+
+**When to still use built-in Copilot**: general coding, multi-file refactors, terminals/scaffolding, PR review, non-Lean tasks, and complex engineering with MCP/custom agents. This extension focuses on Lean proving; they can coexist. The comparison is about default workflows, not about denying Copilot's extensibility; if you have already configured Copilot instructions/tools for Lean, use whichever fits your workflow.
+
 ## Configuration
 
 All settings live in VS Code settings (`leanProofCoach`) or the Header ⋯ menu / Command Palette. API section: `provider → model → baseUrl → apiKey`.
@@ -121,7 +137,7 @@ Latest **v0.9.0** check (2026-12-28; macOS arm64, VS Code 1.150, Python 3.9.6, L
 - Backend **615** tests, static **42**, protocol **23** (5 live tests skipped by default); live API **5/5** (fill / explain / lookup zh / lookup en / cancel).
 - Extension mock **26/26**; Webview real-template Chrome CDP **19/19 × 360/280** viewports plus English-template/old-template/sparse/old-state cases; no horizontal overflow at 280–500 px.
 - Real VS Code smoke: extension/backend `0.9.0`, Webview, 6 providers, 1 LSP goal (~5.4 s).
-- Package: **34 files / 0.31 MB**, isolated install verified; the Release asset is this VSIX.
+- Package: **34 files / 0.32 MB**, isolated install verified; the Release asset is this VSIX.
 - Real API checks: Chinese/English theorem lookup returns `Even.add` with the real local type/module; fill verifies names before compiling; explain skips Lean checks; cancel/truncation/rollback paths covered.
 
 Reproduce locally:
