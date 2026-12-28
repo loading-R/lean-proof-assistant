@@ -4,6 +4,15 @@
   "description": "Lean 4 形式化证明的 AI 助手：支持「补充机械步骤」「解释 Lean 报错」「定理名称查询」三个功能；机械步骤用本地 Lean/Mathlib 编译校验，查证定理名先本地 #check 再 Loogle 检索；支持 DeepSeek / OpenAI / Anthropic / Gemini / 自定义 API 平台与 Codex（ChatGPT 订阅）；API Key 按平台保存在 VS Code 密钥库，Codex 使用本机 CLI 的 ChatGPT 订阅额度、无需 API Key。",
   "version": "0.9.0",
   "publisher": "local-dev",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/loading-R/lean-proof-assistant.git"
+  },
+  "homepage": "https://github.com/loading-R/lean-proof-assistant#readme",
+  "bugs": {
+    "url": "https://github.com/loading-R/lean-proof-assistant/issues"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },

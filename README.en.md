@@ -2,7 +2,7 @@
 
 A VS Code assistant for **Lean 4 + Mathlib**: fill mechanical steps, explain Lean errors (optionally one selected error), and look up Mathlib theorem names from natural-language descriptions. UI and prompts available in **English / 简体中文**; supports OpenAI-compatible providers, Anthropic, and Codex (ChatGPT subscription).
 
-[简体中文](README.md) · [Download & install](#download--install) · [Quick start](#quick-start) · [Features](#features) · [Changelog](CHANGELOG.md)
+[简体中文](README.md) · [Download & install](#download--install) · [Quick start](#quick-start) · [Features](#features) · [Changelog](CHANGELOG.md) · [License](#license)
 
 ![English UI](docs/ui-mockups/real-v0.9-en.png)
 
@@ -137,7 +137,7 @@ Latest **v0.9.0** check (2026-12-28; macOS arm64, VS Code 1.150, Python 3.9.6, L
 - Backend **615** tests, static **42**, protocol **23** (5 live tests skipped by default); live API **5/5** (fill / explain / lookup zh / lookup en / cancel).
 - Extension mock **26/26**; Webview real-template Chrome CDP **19/19 × 360/280** viewports plus English-template/old-template/sparse/old-state cases; no horizontal overflow at 280–500 px.
 - Real VS Code smoke: extension/backend `0.9.0`, Webview, 6 providers, 1 LSP goal (~5.4 s).
-- Package: **34 files / 0.32 MB**, isolated install verified; the Release asset is this VSIX.
+- Package: **36 files / 0.32 MB**, isolated install verified; the Release asset is this VSIX.
 - Real API checks: Chinese/English theorem lookup returns `Even.add` with the real local type/module; fill verifies names before compiling; explain skips Lean checks; cancel/truncation/rollback paths covered.
 
 Reproduce locally:
@@ -154,6 +154,12 @@ python3 scripts/smoke_vscode.py
 ```
 
 Docs: [CHANGELOG.md](CHANGELOG.md) · [docs/PROMPT_DESIGN.md](docs/PROMPT_DESIGN.md) · [docs/PROTOCOL.md](docs/PROTOCOL.md) · [docs/ui-mockups/](docs/ui-mockups/) (design archive). Source: `extension.js` + `media/` (extension/Webview), `python/` (stdlib backend), `prompts/`, `tests/`, `scripts/`, `demo/`, `docs/`.
+
+## License
+
+This project is licensed under the **Apache License 2.0** (see [LICENSE](LICENSE) and [NOTICE](NOTICE)); Copyright 2026 loading-R.
+
+You may use, modify, and distribute it (including commercially), provided you keep the copyright and license notices; see [LICENSE](LICENSE) for the full terms.
 
 ## Version
 

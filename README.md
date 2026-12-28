@@ -3,7 +3,7 @@
 在 VS Code 里直接帮你**补机械步骤、解释 Lean 报错、查询 Mathlib 定理名称**的助手。
 支持 OpenAI 兼容 / Anthropic 协议的多平台 API、Codex（ChatGPT 订阅）以及 **简体中文 / English** 界面。
 
-[English README](README.en.md) · [下载安装](#下载与安装) · [快速使用](#快速使用) · [功能说明](#功能说明) · [更新日志](CHANGELOG.md)
+[English README](README.en.md) · [下载安装](#下载与安装) · [快速使用](#快速使用) · [功能说明](#功能说明) · [更新日志](CHANGELOG.md) · [开源许可](#开源许可)
 
 ![English UI](docs/ui-mockups/real-v0.9-en.png)
 
@@ -226,7 +226,7 @@
 - 后端 **615** 项单测、静态 **42** 项、协议 **23** 项（5 个真实 API 用例默认 skip）全通过；真实 API live **5/5**（fill / explain / lookup 中文 / lookup 英文 / cancel）。
 - 扩展壳 mock **26/26**；Webview 真实模板 Chrome CDP **19/19 × 360/280** 视口，加英文模板/旧模板/稀疏模板/旧 state 用例；中英文 280–500px 无横向溢出。
 - 真实 VS Code 冒烟：扩展/后端 `0.9.0`、Webview、6 平台、LSP goals 1 个（约 5.4s）。
-- 打包 **34 文件 / 0.32 MB**，隔离试装通过；Release 附件即该 VSIX。
+- 打包 **36 文件 / 0.32 MB**，隔离试装通过；Release 附件即该 VSIX。
 - 真实 API 验证覆盖：中/英文定理查询返回 `Even.add` 及真实类型/模块；fill 先查证后编译通过；explain 不跑 Lean 校验；取消/截断/回退路径。
 
 本地复现：
@@ -249,6 +249,12 @@ python3 scripts/smoke_vscode.py                 # 真实 VS Code 冒烟（LSP go
 - [docs/PROTOCOL.md](docs/PROTOCOL.md)：前后端协议（开发者）
 - [docs/ui-mockups/](docs/ui-mockups/) 与 [docs/DESIGN_OPTIONS.md](docs/DESIGN_OPTIONS.md)：UI/无感解释方案与示意图（设计归档）
 - 源码结构：`extension.js` + `media/`（VS Code 扩展/Webview）、`python/`（后端，仅标准库）、`prompts/`（中英提示词）、`tests/`、`scripts/`、`demo/`、`docs/`。
+
+## 开源许可
+
+本项目采用 **Apache License 2.0**（见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)）；Copyright 2026 loading-R。
+
+你可以自由使用、修改和分发（包括商业用途），须保留版权与许可声明；完整条款以 [LICENSE](LICENSE) 为准。
 
 ## 版本
 
