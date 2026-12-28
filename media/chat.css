@@ -1,0 +1,2210 @@
+/* ============================================================================
+   Lean 证明助手 —— 侧边栏聊天面板样式
+   全部颜色/字体跟随 VS Code 主题变量（--vscode-*），侧边栏窄屏优先，
+   不引入任何第三方 CSS。
+
+   v0.7（PROTOCOL §19）：UI 方案 A（Copilot Chat 极简）+ 诊断卡片（E1）。
+   - Header：品牌行 + 右侧 #new-session（＋）/ #more-menu（⋯）+ #more-menu-panel
+     下拉菜单（.more-menu-wrap 相对定位，panel 绝对定位右对齐）；#backend-line
+     收进品牌行成为状态点（.backend-status）。
+   - Composer：自上而下 #diag-card（紧凑警示条，默认 hidden）→ .composer-context-row
+     （.chip：context / selection / goals）→ #context-panel（绝对定位浮在 composer
+     上方的 popover，默认 hidden）→ .input-row > #input → .composer-bottom（模式下拉、
+     平台/模型、刷新、停止、圆形 ↑ #send）→ .composer-hint。
+   - 删除 v0.6 的文档流「上下文 / 目标状态」details 面板样式与 .composer-api-row
+     大按钮行；旧模板（.context-row / .composer-api-row / .composer-actions）仅保留
+     最小兼容样式。
+   - 下方消息区 / Markdown / 代码块 / 流式 / goals / toast 样式沿用 v0.2–v0.6。
+
+   v0.9（PROTOCOL §21）：诊断单条选择 + 语言区 + 英文 UI 适配。
+   - 诊断卡片新增 #diag-select（.diag-select）：卡片内 DOM 顺序 main → select → count →
+     解释 → ×；用 flex order 把 select 排到卡片第二行整行（280px 侧边栏也不溢出）。
+   - ⋯ 菜单顶部语言区：.more-menu-lang / .more-menu-lang-label / .more-menu-lang-btn
+     （兼容 button[data-set-language]；高亮 .active 与 [aria-pressed="true"]）。
+   - 英文文案较长：窄屏下模式下拉加宽、composer 提示允许换行、品牌标题可省略，
+     保证 280 / 360px 下不横向溢出。
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size, 13px);
+  color: var(--vscode-foreground);
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  overflow: hidden;
+}
+
+/* 作者样式里的 display 会盖过 UA 的 [hidden]，统一强制隐藏（诊断卡片 / 弹出面板 / 菜单 / 停止按钮等） */
+[hidden] {
+  display: none !important;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+/* 只给键盘焦点画 ring，避免鼠标点击时到处是框 */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   整体骨架：顶栏 / 消息 / Composer
+   ------------------------------------------------------------------------- */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* ---- 顶栏（UI A：品牌行 + 右侧 ＋ / ⋯）---- */
+
+.topbar {
+  position: relative;
+  z-index: 6;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 7px;
+  border-bottom: 1px solid var(--vscode-sideBarSectionHeader-border, rgba(128, 128, 128, 0.16));
+  background: var(--vscode-sideBarSectionHeader-background, var(--vscode-sideBar-background, transparent));
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.brand-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--vscode-icon-foreground, var(--vscode-foreground));
+}
+
+.brand-svg {
+  display: block;
+}
+
+.brand-title {
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.version-badge {
+  flex: none;
+  margin-left: 0;
+  padding: 1px 5px;
+  border-radius: 8px;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--vscode-descriptionForeground);
+  border: 1px solid var(--vscode-widget-border, transparent);
+  white-space: nowrap;
+}
+
+.brand-row > .spacer {
+  flex: 1 1 auto;
+  min-width: 2px;
+}
+
+/* v0.7：Header 里的后端状态收成品牌行小圆点（#backend-text 仅屏幕阅读器可见，完整状态在 title） */
+.backend-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.backend-status .dot {
+  width: 7px;
+  height: 7px;
+}
+
+/* 旧模板（v0.6 及更早）的文档流状态条：只保留最小样式 */
+.backend-line {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--vscode-descriptionForeground);
+  border-bottom: 1px solid var(--vscode-sideBarSectionHeader-border, transparent);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.backend-hint {
+  margin-left: auto;
+  opacity: 0.7;
+  font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--vscode-descriptionForeground);
+}
+
+.dot-off {
+  background: var(--vscode-errorForeground, #f14c4c);
+  opacity: 0.75;
+}
+
+.dot-ok {
+  background: var(--vscode-charts-green, #89d185);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--vscode-charts-green, #89d185) 22%, transparent);
+}
+
+.dot-busy {
+  background: var(--vscode-charts-yellow, #cca700);
+}
+
+/* ---- Header 图标按钮 ＋ / ⋯ ---- */
+
+.header-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--vscode-icon-foreground, var(--vscode-foreground));
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+
+.header-btn:hover {
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.16));
+  color: var(--vscode-foreground);
+}
+
+.header-btn.active {
+  background: var(--vscode-toolbar-activeBackground, var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2)));
+  color: var(--vscode-foreground);
+}
+
+#more-menu {
+  font-size: 16px;
+  letter-spacing: 0.5px;
+}
+
+/* ---- ⋯ 菜单面板（绝对定位右对齐）---- */
+
+.more-menu-wrap {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.more-menu-panel {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 192px;
+  max-width: min(86vw, 260px);
+  max-height: min(70vh, 420px);
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--vscode-menu-background, var(--vscode-editorWidget-background, #f3f1ec));
+  color: var(--vscode-menu-foreground, var(--vscode-foreground));
+  border: 1px solid var(--vscode-menu-border, var(--vscode-widget-border, rgba(128, 128, 128, 0.3)));
+  border-radius: 7px;
+  box-shadow: 0 5px 18px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.28));
+}
+
+.more-menu-panel button[data-command] {
+  display: block;
+  width: 100%;
+  padding: 5px 9px;
+  text-align: left;
+  font-size: 12px;
+  line-height: 17px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.more-menu-panel button[data-command]:hover,
+.more-menu-panel button[data-command]:focus-visible {
+  background: var(--vscode-menu-selectionBackground, var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.18)));
+  color: var(--vscode-menu-selectionForeground, var(--vscode-foreground));
+  outline: none;
+}
+
+.more-menu-sep {
+  flex: none;
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--vscode-menu-separatorBackground, var(--vscode-widget-border, rgba(128, 128, 128, 0.25)));
+}
+
+/* ---- v0.9：⋯ 菜单顶部语言区（.more-menu-lang）---- */
+
+.more-menu-lang {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  padding: 4px 5px 3px;
+  min-width: 0;
+}
+
+.more-menu-lang-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 10px;
+  line-height: 16px;
+  letter-spacing: 0.1px;
+  color: var(--vscode-descriptionForeground, var(--vscode-menu-foreground));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.more-menu-lang-btn,
+.more-menu-panel button[data-set-language] {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 2px 8px;
+  font-size: 11px;
+  line-height: 16px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--vscode-menu-border, var(--vscode-widget-border, rgba(128, 128, 128, 0.3)));
+  border-radius: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.more-menu-lang-btn:hover,
+.more-menu-panel button[data-set-language]:hover {
+  background: var(--vscode-menu-selectionBackground, var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.18)));
+}
+
+.more-menu-lang-btn.active,
+.more-menu-lang-btn[aria-pressed="true"],
+.more-menu-panel button[data-set-language].active,
+.more-menu-panel button[data-set-language][aria-pressed="true"] {
+  color: var(--vscode-button-foreground, #ffffff);
+  background: var(--vscode-button-background, #b7791f);
+  border-color: var(--vscode-button-background, #b7791f);
+}
+
+.more-menu-lang-btn:focus-visible,
+.more-menu-panel button[data-set-language]:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+/* ---- 通用控件 ---- */
+
+.select {
+  flex: 1 1 110px;
+  min-width: 0;
+  height: 26px;
+  padding: 2px 6px;
+  font-size: 12px;
+  color: var(--vscode-dropdown-foreground, var(--vscode-foreground));
+  background: var(--vscode-dropdown-background, var(--vscode-input-background));
+  border: 1px solid var(--vscode-dropdown-border, var(--vscode-input-border, transparent));
+  border-radius: 5px;
+  outline: none;
+}
+
+.select:hover {
+  border-color: var(--vscode-focusBorder);
+}
+
+.select:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.icon-btn {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--vscode-icon-foreground, var(--vscode-foreground));
+  background: var(--vscode-button-secondaryBackground, transparent);
+  border: 1px solid transparent;
+  border-radius: 5px;
+}
+
+.icon-btn:hover {
+  background: var(--vscode-button-secondaryHoverBackground, var(--vscode-toolbar-hoverBackground));
+  border-color: var(--vscode-widget-border, transparent);
+}
+
+.icon-btn:active {
+  transform: rotate(-20deg);
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  padding: 3px 7px;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, var(--vscode-widget-border, transparent));
+  border-radius: 5px;
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--vscode-input-placeholderForeground, var(--vscode-descriptionForeground));
+}
+
+.input:focus {
+  border-color: var(--vscode-focusBorder);
+}
+
+.btn {
+  flex: none;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  line-height: 16px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  white-space: nowrap;
+  transition: background 0.1s ease;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+}
+
+.btn-small {
+  padding: 2px 8px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.btn-primary {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--vscode-button-hoverBackground);
+}
+
+.btn-secondary {
+  color: var(--vscode-button-secondaryForeground, var(--vscode-foreground));
+  background: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, 0.16));
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--vscode-button-secondaryHoverBackground, rgba(128, 128, 128, 0.24));
+}
+
+.btn-ghost {
+  color: var(--vscode-descriptionForeground);
+  background: transparent;
+  border-color: var(--vscode-widget-border, rgba(128, 128, 128, 0.25));
+}
+
+.btn-ghost:hover:not(:disabled) {
+  color: var(--vscode-foreground);
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.14));
+}
+
+.btn-danger {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-inputValidation-errorBorder, #be1100);
+}
+
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+/* ---- 旧模板模式按钮（v0.5 之前；仅兼容绑定，保留最小样式）---- */
+
+.modes {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 0 2px;
+}
+
+.mode-btn {
+  min-width: 0;
+  padding: 5px 4px;
+  font-size: 11.5px;
+  line-height: 15px;
+  color: var(--vscode-descriptionForeground);
+  background: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, 0.1));
+  border: 1px solid transparent;
+  border-radius: 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mode-btn:hover {
+  color: var(--vscode-foreground);
+  background: var(--vscode-button-secondaryHoverBackground, rgba(128, 128, 128, 0.2));
+}
+
+.mode-btn.active {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+  border-color: var(--vscode-button-background);
+}
+
+/* ---- 消息区 ---- */
+
+.messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  /* 流式滚动由 chat.js 用 requestAnimationFrame 逐帧写 scrollTop 驱动，
+     这里不要再开 CSS 平滑滚动（否则 scrollTop 读回值滞后，会误判用户离开底部）。
+     v0.2.1：overscroll-behavior: contain 阻止滚到消息区边界后带动外层，
+     避免惯性滚动干扰“用户已上滚/回到底部”的判定。 */
+  scroll-behavior: auto;
+  overscroll-behavior: contain;
+}
+
+.messages::-webkit-scrollbar {
+  width: 10px;
+}
+
+.messages::-webkit-scrollbar-thumb {
+  background: var(--vscode-scrollbarSlider-background);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.messages::-webkit-scrollbar-thumb:hover {
+  background: var(--vscode-scrollbarSlider-hoverBackground);
+  background-clip: padding-box;
+}
+
+/* 空状态 */
+
+.empty-state {
+  margin: auto 2px;
+  padding: 12px 4px;
+  text-align: center;
+  color: var(--vscode-descriptionForeground);
+}
+
+.empty-icon {
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 34px;
+  line-height: 1;
+  opacity: 0.45;
+  margin-bottom: 10px;
+}
+
+.empty-title {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--vscode-foreground);
+}
+
+.empty-text {
+  margin: 0 0 14px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.examples {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.example {
+  width: 100%;
+  padding: 7px 9px;
+  text-align: left;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--vscode-textLink-foreground, var(--vscode-foreground));
+  background: var(--vscode-textBlockQuote-background, rgba(128, 128, 128, 0.08));
+  border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.18));
+  border-left: 2px solid var(--vscode-textLink-foreground, var(--vscode-focusBorder));
+  border-radius: 5px;
+  transition: background 0.1s ease;
+}
+
+.example:hover {
+  background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.14));
+}
+
+.empty-note {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 15px;
+  opacity: 0.8;
+}
+
+/* 气泡 */
+
+.msg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 100%;
+  animation: msg-in 0.14s ease-out;
+}
+
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.msg-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 2px;
+  font-size: 10.5px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.msg-role {
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.msg-user .msg-role {
+  color: var(--vscode-textLink-foreground, var(--vscode-foreground));
+}
+
+.msg-assistant .msg-role {
+  color: var(--vscode-charts-green, var(--vscode-foreground));
+}
+
+.msg-mode {
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--vscode-badge-foreground, var(--vscode-foreground));
+  background: var(--vscode-badge-background, rgba(128, 128, 128, 0.2));
+  opacity: 0.85;
+}
+
+.msg-body {
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+/* 用户气泡 */
+.msg-user {
+  align-items: stretch;
+}
+
+.msg-user .msg-body {
+  align-self: flex-end;
+  max-width: 94%;
+  padding: 7px 9px;
+  font-size: 12.5px;
+  line-height: 18px;
+  border-radius: 8px 8px 2px 8px;
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.msg-user .msg-body a {
+  color: var(--vscode-button-foreground);
+  text-decoration: underline;
+}
+
+/* 助手气泡 */
+.msg-assistant .msg-body {
+  padding: 8px 10px;
+  font-size: 12.5px;
+  line-height: 19px;
+  border-radius: 2px 8px 8px 8px;
+  background: var(--vscode-editorWidget-background, rgba(128, 128, 128, 0.08));
+  border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.16));
+}
+
+/* 系统提示（Lean 校验结果等） */
+.msg-system .msg-body {
+  padding: 7px 9px;
+  font-size: 11.5px;
+  line-height: 17px;
+  border-radius: 6px;
+  background: var(--vscode-textBlockQuote-background, rgba(128, 128, 128, 0.08));
+  border-left: 2px solid var(--vscode-charts-green, #89d185);
+}
+
+/* 打字中 */
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.thinking-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.thinking-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--vscode-descriptionForeground);
+  animation: dot-pulse 1.1s infinite ease-in-out;
+}
+
+.thinking-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.thinking-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes dot-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+/* 流式光标 */
+.stream-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 13px;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--vscode-editorCursor-foreground, var(--vscode-foreground));
+  animation: cursor-blink 1s steps(2, start) infinite;
+}
+
+@keyframes cursor-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* 状态行 */
+.msg-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 2px 0;
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.msg-status.muted {
+  opacity: 0.75;
+}
+
+.spinner {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--vscode-descriptionForeground);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* v0.3：机械步骤摘要徽章（done.lean.mechanical，一行；窄屏可换行） */
+.mechanical-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 5px 7px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--vscode-textLink-foreground, var(--vscode-foreground));
+  background: color-mix(in srgb, var(--vscode-textLink-foreground, #3794ff) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vscode-textLink-foreground, #3794ff) 26%, transparent);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.mechanical-icon {
+  flex: none;
+  font-size: 10.5px;
+  line-height: 16px;
+  opacity: 0.9;
+}
+
+.mechanical-text {
+  min-width: 0;
+}
+
+/* Lean 校验徽章 */
+.lean-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 11px;
+}
+
+.lean-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  font-size: 10.5px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.lean-badge.ok {
+  color: var(--vscode-charts-green, #89d185);
+  background: color-mix(in srgb, var(--vscode-charts-green, #89d185) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vscode-charts-green, #89d185) 40%, transparent);
+}
+
+.lean-badge.fail {
+  color: var(--vscode-errorForeground, #f14c4c);
+  background: color-mix(in srgb, var(--vscode-errorForeground, #f14c4c) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--vscode-errorForeground, #f14c4c) 38%, transparent);
+}
+
+.lean-env {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--vscode-descriptionForeground);
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+.lean-details {
+  width: 100%;
+  font-size: 11px;
+}
+
+.lean-details > summary {
+  cursor: pointer;
+  color: var(--vscode-textLink-foreground, var(--vscode-foreground));
+  font-size: 10.5px;
+}
+
+.err-list {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--vscode-errorForeground, #f14c4c);
+  font-size: 10.5px;
+  line-height: 15px;
+}
+
+.err-loc {
+  font-family: var(--vscode-editor-font-family, monospace);
+  opacity: 0.9;
+}
+
+/* 错误块 */
+.msg-error-box {
+  display: flex;
+  gap: 7px;
+  margin-top: 6px;
+  padding: 7px 9px;
+  font-size: 11.5px;
+  line-height: 17px;
+  color: var(--vscode-foreground);
+  background: var(--vscode-inputValidation-errorBackground, rgba(190, 17, 0, 0.12));
+  border: 1px solid var(--vscode-inputValidation-errorBorder, #be1100);
+  border-radius: 4px;
+}
+
+.err-icon {
+  flex: none;
+  color: var(--vscode-errorForeground, #f14c4c);
+  font-weight: 700;
+}
+
+.msg-error .msg-body {
+  border-color: var(--vscode-inputValidation-errorBorder, #be1100);
+}
+
+.msg-cancelled {
+  margin-top: 6px;
+  font-size: 10.5px;
+  font-style: italic;
+  color: var(--vscode-descriptionForeground);
+}
+
+.msg-meta {
+  margin-top: 5px;
+  font-size: 10px;
+  color: var(--vscode-descriptionForeground);
+  opacity: 0.75;
+  text-align: right;
+}
+
+/* ---------------------------------------------------------------------------
+   简易安全 Markdown 样式（renderMarkdown 生成）
+   ------------------------------------------------------------------------- */
+
+.msg-body p {
+  margin: 0 0 7px;
+}
+
+.msg-body p:last-child {
+  margin-bottom: 0;
+}
+
+.msg-body .md-h {
+  margin: 9px 0 5px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.msg-body .md-h:first-child {
+  margin-top: 0;
+}
+
+.msg-body h3.md-h {
+  font-size: 12.5px;
+}
+
+.msg-body .md-list {
+  margin: 0 0 7px;
+  padding-left: 18px;
+}
+
+.msg-body .md-list li {
+  margin: 2px 0;
+}
+
+.msg-body .md-quote {
+  margin: 6px 0;
+  padding: 2px 8px;
+  border-left: 2px solid var(--vscode-textBlockQuote-border, var(--vscode-focusBorder));
+  color: var(--vscode-descriptionForeground);
+  background: var(--vscode-textBlockQuote-background, transparent);
+  font-size: 12px;
+}
+
+.msg-body strong {
+  font-weight: 600;
+}
+
+.msg-body em {
+  font-style: italic;
+}
+
+.msg-body a {
+  color: var(--vscode-textLink-foreground);
+  text-decoration: none;
+}
+
+.msg-body a:hover {
+  text-decoration: underline;
+}
+
+.inline-code {
+  padding: 1px 4px;
+  margin: 0 1px;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 11.5px;
+  border-radius: 3px;
+  background: var(--vscode-textCodeBlock-background, rgba(128, 128, 128, 0.18));
+  color: var(--vscode-textPreformat-foreground, var(--vscode-foreground));
+}
+
+/* 代码块 */
+.code-block {
+  margin: 8px 0;
+  border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.25));
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--vscode-textCodeBlock-background, rgba(0, 0, 0, 0.18));
+}
+
+.code-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  background: var(--vscode-editorGroupHeader-tabsBackground, rgba(128, 128, 128, 0.12));
+  border-bottom: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.2));
+}
+
+.code-lang {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--vscode-descriptionForeground);
+}
+
+.code-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.code-btn {
+  padding: 1px 6px;
+  font-size: 10px;
+  line-height: 15px;
+  color: var(--vscode-descriptionForeground);
+  background: transparent;
+  border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.3));
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.code-btn:hover {
+  color: var(--vscode-foreground);
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.18));
+}
+
+/* 「应用修改」是主按钮：用主题的 button 色强调 */
+.code-btn-primary {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+  border-color: var(--vscode-button-background);
+  font-weight: 600;
+}
+
+.code-btn-primary:hover {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-hoverBackground);
+  border-color: var(--vscode-button-hoverBackground);
+}
+
+/* 用户气泡背景本身就是 button 色，这里反色保证主按钮可见 */
+.msg-user .code-btn-primary {
+  color: var(--vscode-button-background);
+  background: var(--vscode-button-foreground);
+  border-color: var(--vscode-button-foreground);
+}
+
+.code-pre {
+  margin: 0;
+  padding: 8px 9px;
+  overflow-x: auto;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.code-pre code {
+  display: block;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 11.5px;
+  line-height: 17px;
+  white-space: pre;
+  color: var(--vscode-editor-foreground, var(--vscode-foreground));
+}
+
+.msg-user .code-block {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.msg-user .code-head {
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.msg-user .code-lang,
+.msg-user .code-btn {
+  color: var(--vscode-button-foreground);
+}
+
+.msg-user .code-pre code {
+  color: var(--vscode-button-foreground);
+}
+
+.msg-user .inline-code {
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--vscode-button-foreground);
+}
+
+/* ---------------------------------------------------------------------------
+   Composer（v0.7 UI A：诊断卡片 → chips → 浮动上下文面板 → 输入框 → 底部行 → 提示）
+   ------------------------------------------------------------------------- */
+
+.composer {
+  position: relative;
+  z-index: 5;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 7px;
+  border-top: 1px solid var(--vscode-sideBarSectionHeader-border, rgba(128, 128, 128, 0.16));
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background, transparent));
+}
+
+/* ---- 诊断卡片（E1 紧凑警示条）---- */
+
+.diag-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  padding: 5px 5px 5px 8px;
+  color: var(--vscode-foreground);
+  background: color-mix(
+    in srgb,
+    var(--vscode-errorForeground, #c72e2e) 7%,
+    var(--vscode-editorWidget-background, var(--vscode-inputValidation-errorBackground, transparent))
+  );
+  border: 1px solid
+    color-mix(in srgb, var(--vscode-errorForeground, #c72e2e) 34%, var(--vscode-widget-border, transparent));
+  border-left: 3px solid var(--vscode-errorForeground, #c72e2e);
+  border-radius: 7px;
+}
+
+.diag-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--vscode-errorForeground, #c72e2e);
+  background: color-mix(in srgb, var(--vscode-errorForeground, #c72e2e) 16%, transparent);
+}
+
+.diag-main {
+  flex: 1 1 140px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.diag-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--vscode-errorForeground, #c72e2e);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.diag-message {
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--vscode-descriptionForeground, var(--vscode-foreground));
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.diag-count {
+  flex: none;
+  font-size: 10.5px;
+  line-height: 16px;
+  color: var(--vscode-descriptionForeground);
+  white-space: nowrap;
+}
+
+.diag-count:empty {
+  display: none;
+}
+
+/* v0.9（§21.2）：具体报错选择。DOM 顺序在 .diag-main 与 #diag-count 之间，视觉上排到第二行整行；
+   [hidden] 由全局规则强制 display:none，单错误时隐藏、无错误时也隐藏。 */
+.diag-select {
+  order: 5;
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 24px;
+  padding: 1px 6px;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--vscode-dropdown-foreground, var(--vscode-foreground));
+  background: var(--vscode-dropdown-background, var(--vscode-input-background));
+  border: 1px solid var(--vscode-dropdown-border, var(--vscode-input-border, transparent));
+  border-radius: 5px;
+  cursor: pointer;
+  outline: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.diag-select:hover {
+  border-color: var(--vscode-focusBorder);
+}
+
+.diag-select:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+.diag-explain {
+  flex: none;
+  margin-left: auto;
+  padding: 2px 9px;
+  font-size: 11px;
+  line-height: 16px;
+  border-radius: 5px;
+  font-weight: 600;
+}
+
+.diag-dismiss {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--vscode-descriptionForeground);
+  background: transparent;
+}
+
+.diag-dismiss:hover {
+  color: var(--vscode-foreground);
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.16));
+}
+
+/* ---- chips 行 ---- */
+
+.composer-context-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 6px;
+  min-width: 0;
+}
+
+.composer-context-row .spacer,
+.composer-context-row .context-chip-spacer {
+  flex: 1 1 auto;
+  min-width: 2px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  line-height: 17px;
+  color: var(--vscode-descriptionForeground, var(--vscode-foreground));
+  background: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, 0.1));
+  border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.22));
+  border-radius: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.chip .chip-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.chip {
+  cursor: pointer;
+}
+
+button.chip:hover {
+  color: var(--vscode-foreground);
+  background: var(--vscode-button-secondaryHoverBackground, rgba(128, 128, 128, 0.18));
+}
+
+button.chip:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}
+
+.chip-context {
+  flex: 0 1 auto;
+}
+
+.chip-selection {
+  flex: none;
+}
+
+.chip-goals {
+  flex: none;
+  margin-left: auto;
+}
+
+/* 选区高亮：有选区时 selection-chip（以及 context-chip）用强调色提示“只发选区” */
+.chip-selection.selected,
+.chip-selection.has-selection {
+  color: var(--vscode-textLink-foreground, var(--vscode-foreground));
+  background: color-mix(in srgb, var(--vscode-textLink-foreground, #b7791f) 13%, transparent);
+  border-color: color-mix(in srgb, var(--vscode-textLink-foreground, #b7791f) 42%, transparent);
+  font-weight: 600;
+}
+
+.chip-context.has-selection {
+  border-color: color-mix(in srgb, var(--vscode-textLink-foreground, #b7791f) 36%, transparent);
+}
+
+.chip-goals.ok {
+  color: var(--vscode-charts-green, #2e7d32);
+  background: color-mix(in srgb, var(--vscode-charts-green, #2e7d32) 10%, transparent);
+  border-color: color-mix(in srgb, var(--vscode-charts-green, #2e7d32) 34%, transparent);
+}
+
+.chip-goals.error {
+  color: var(--vscode-errorForeground, #c72e2e);
+  background: color-mix(in srgb, var(--vscode-errorForeground, #c72e2e) 9%, transparent);
+  border-color: color-mix(in srgb, var(--vscode-errorForeground, #c72e2e) 34%, transparent);
+}
+
+.chip-goals.loading {
+  opacity: 0.85;
+}
+
+.chip-goals.empty {
+  opacity: 0.85;
+}
+
+/* 当前打开面板对应的 chip：强调描边（放在状态色之后，保证 active 可见） */
+.chip.active,
+.chip.active:hover {
+  color: var(--vscode-foreground);
+  background: color-mix(in srgb, var(--vscode-button-background, #b7791f) 16%, transparent);
+  border-color: var(--vscode-focusBorder, var(--vscode-button-background, #b7791f));
+}
+
+/* ---- 上下文 / 目标状态浮动面板（composer 上方 popover）---- */
+
+.context-panel {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(100% + 6px);
+  z-index: 30;
+  max-height: min(62vh, 420px);
+  overflow-y: auto;
+  background: var(--vscode-editorWidget-background, var(--vscode-sideBar-background, #f5f2ec));
+  color: var(--vscode-foreground);
+  border: 1px solid var(--vscode-widget-border, var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.3)));
+  border-radius: 9px;
+  box-shadow: 0 8px 26px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.28));
+}
+
+.context-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 10px 10px;
+}
+
+/* 上下文自动携带规则说明 */
+.context-hint {
+  font-size: 10.5px;
+  line-height: 15px;
+  color: var(--vscode-descriptionForeground);
+  overflow-wrap: anywhere;
+}
+
+.context-file-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.context-file-row .select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.goals-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.goals-title {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vscode-descriptionForeground);
+}
+
+.goals-status {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 10.5px;
+  color: var(--vscode-descriptionForeground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* loading 状态的小 spinner（纯 CSS，不引入任何外部资源） */
+.goals-status.loading::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border: 1.5px solid var(--vscode-descriptionForeground);
+  border-top-color: transparent;
+  border-radius: 50%;
+  vertical-align: -1px;
+  animation: spin 0.8s linear infinite;
+}
+
+.goals-status.ok {
+  color: var(--vscode-charts-green, #89d185);
+}
+
+.goals-status.error {
+  color: var(--vscode-errorForeground, #f14c4c);
+}
+
+.goals-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.goals-auto {
+  flex: none;
+  margin-left: 0;
+}
+
+.goals-content {
+  min-width: 0;
+}
+
+/* 目标区：等宽、可换行、跟随主题；窄侧边栏也能完整读 */
+.goals-pre {
+  margin: 0;
+  padding: 6px 8px;
+  max-height: 160px;
+  overflow: auto;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  color: var(--vscode-editor-foreground, var(--vscode-foreground));
+  background: var(--vscode-textCodeBlock-background, rgba(128, 128, 128, 0.12));
+  border: 1px solid var(--vscode-widget-border, rgba(128, 128, 128, 0.2));
+  border-radius: 4px;
+}
+
+.goals-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 3px 0;
+  font-size: 10.5px;
+  line-height: 15px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.goals-hint .spinner {
+  margin-top: 2px;
+}
+
+.goals-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 3px 0;
+  font-size: 10.5px;
+  line-height: 15px;
+  color: var(--vscode-errorForeground, #f14c4c);
+}
+
+.goals-error-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.goals-retry {
+  flex: none;
+  padding: 1px 8px;
+  font-size: 10px;
+  line-height: 14px;
+}
+
+.goals-meta {
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--vscode-descriptionForeground);
+  opacity: 0.8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goals-meta:empty {
+  display: none;
+}
+
+/* 开关：仅用于「上下文 / 目标状态」面板里的「自动刷新目标状态」（goals-auto） */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  user-select: none;
+  flex: none;
+}
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.switch-track {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 13px;
+  border-radius: 7px;
+  background: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, 0.35));
+  transition: background 0.12s ease;
+}
+
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 1.5px;
+  left: 1.5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--vscode-foreground);
+  opacity: 0.9;
+  transition: transform 0.12s ease;
+}
+
+.switch input:checked + .switch-track {
+  background: var(--vscode-button-background);
+}
+
+.switch input:checked + .switch-track::after {
+  transform: translateX(11px);
+  background: var(--vscode-button-foreground);
+}
+
+.switch input:focus-visible + .switch-track {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}
+
+.switch.small .switch-track {
+  width: 22px;
+  height: 12px;
+}
+
+.switch.small .switch-track::after {
+  width: 9px;
+  height: 9px;
+}
+
+.switch.small input:checked + .switch-track::after {
+  transform: translateX(10px);
+}
+
+.switch-label {
+  font-size: 10.5px;
+  color: var(--vscode-descriptionForeground);
+}
+
+/* ---- 输入框 ---- */
+
+.input-row {
+  display: flex;
+  min-width: 0;
+}
+
+.textarea {
+  width: 100%;
+  height: auto;
+  min-height: 50px;
+  max-height: 40vh;
+  padding: 7px 9px;
+  font-size: 12.5px;
+  line-height: 18px;
+  border-radius: 8px;
+  resize: none;
+  overflow-y: auto;
+}
+
+.textarea:focus {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+  border-color: var(--vscode-focusBorder);
+}
+
+/* ---- 底部行：模式 / 平台 / 模型 / 刷新 / 停止 / 圆形 ↑ 发送 ---- */
+
+.composer-bottom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.composer-bottom .spacer {
+  /* 让平台/模型下拉吸收剩余宽度（右侧停止/发送自然靠右），避免 spacer 与模型下拉平分空白 */
+  flex: 0 0 auto;
+  min-width: 2px;
+}
+
+.composer-bottom .mode-compact {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: none;
+  margin-left: 0;
+}
+
+.composer-bottom .mode-select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.composer-bottom .select {
+  height: 26px;
+  font-size: 11.5px;
+}
+
+/* 紧凑自定义下拉箭头（原生箭头在窄侧边栏太占宽；data: 图片由 CSP img-src data: 允许） */
+.composer-bottom .select,
+.composer-bottom .mode-select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 2px 17px 2px 6px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%238a8175' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 5px center;
+  background-size: 9px 6px;
+}
+
+.composer-bottom #provider-select {
+  flex: 1 1 64px;
+  min-width: 0;
+  max-width: 40%;
+}
+
+.composer-bottom #model-select {
+  flex: 1 1 84px;
+  min-width: 0;
+}
+
+.composer-bottom #refresh-models {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+}
+
+.composer-bottom #stop {
+  flex: none;
+}
+
+.send-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--vscode-button-foreground, #ffffff);
+  background: var(--vscode-button-background, #b7791f);
+  border: 1px solid var(--vscode-button-background, #b7791f);
+  border-radius: 50%;
+  transition: background 0.12s ease, opacity 0.12s ease, transform 0.1s ease;
+}
+
+.send-btn:hover:not(:disabled) {
+  background: var(--vscode-button-hoverBackground, #a56a16);
+  border-color: var(--vscode-button-hoverBackground, #a56a16);
+}
+
+.send-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.send-btn:disabled {
+  opacity: 0.42;
+}
+
+.send-btn.generating {
+  opacity: 0.7;
+}
+
+/* 紧凑模式下拉（旧模板 .context-row 与新模板 .composer-bottom 共用） */
+.mode-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.mode-compact-label {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+  white-space: nowrap;
+}
+
+.mode-select {
+  min-width: 0;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 4px;
+  font-size: 11.5px;
+  color: var(--vscode-dropdown-foreground, var(--vscode-foreground));
+  background: var(--vscode-dropdown-background, var(--vscode-input-background));
+  border: 1px solid var(--vscode-dropdown-border, var(--vscode-input-border, transparent));
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.mode-select:focus {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+/* 键盘提示：左「点诊断卡片才会请求解释 · 自动切到解释报错模式」/ 右「Enter 发送 · Shift+Enter 换行」 */
+.composer-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+  font-size: 9.5px;
+  line-height: 14px;
+  color: var(--vscode-descriptionForeground);
+  opacity: 0.75;
+}
+
+.composer-hint .spacer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.composer-hint > span:not(.spacer) {
+  white-space: nowrap;
+}
+
+/* v0.9：英文提示较长，允许在窄屏内换行，避免横向溢出（中文保持单行） */
+html[lang="en"] .composer-hint > span:not(.spacer) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ---- 旧模板兼容：.context-row / .composer-api-row / .composer-actions（最小样式）---- */
+
+.context-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.context-row .context-spacer {
+  flex: 1 1 auto;
+  min-width: 4px;
+}
+
+.context-row .mode-compact {
+  flex: 0 0 auto;
+  margin-left: auto;
+  max-width: 48%;
+}
+
+.composer-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.composer-actions .spacer {
+  flex: 1 1 auto;
+}
+
+.composer-api-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.composer-api-row .select {
+  flex: 1 1 84px;
+  min-width: 0;
+}
+
+.composer-api-row #refresh-models,
+.composer-api-row #open-settings,
+.composer-api-row #open-system-prompt {
+  flex: none;
+}
+
+/* ---------------------------------------------------------------------------
+   轻提示 toast
+   ------------------------------------------------------------------------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  /* v0.7：Composer 高度随诊断卡片 / chips / 弹出面板变化；showToast 会按实际 composer
+     高度再设置 style.bottom，这里只是拿不到布局高度时的兜底默认值。 */
+  bottom: 168px;
+  transform: translateX(-50%) translateY(6px);
+  max-width: min(88vw, 320px);
+  padding: 6px 12px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--vscode-notifications-foreground, var(--vscode-foreground));
+  background: var(--vscode-notifications-background, var(--vscode-editorWidget-background));
+  border: 1px solid var(--vscode-notifications-border, var(--vscode-widget-border, rgba(128, 128, 128, 0.3)));
+  box-shadow: 0 3px 12px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.3));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  z-index: 60;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ---------------------------------------------------------------------------
+   v0.2：流式消息（稳定节点 + live 文本）
+   ------------------------------------------------------------------------- */
+
+/* 流式期间只有这一个文本容器在增长；必须是 pre-wrap 才能保留换行/缩进 */
+.live-text {
+  display: inline;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+/* 流式节点只创建一次并长期复用，避免重入动画造成闪烁 */
+.msg-streaming {
+  animation: none;
+}
+
+/* 流式状态行默认隐藏（[hidden] 已全局强制隐藏，这里保留兜底） */
+.msg-status[hidden] {
+  display: none;
+}
+
+.stream-cursor {
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------------
+   窄屏适配（280 / 360px 侧边栏不溢出）
+   ------------------------------------------------------------------------- */
+
+@media (max-width: 360px) {
+  .topbar,
+  .messages,
+  .composer {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .context-panel {
+    left: 6px;
+    right: 6px;
+  }
+
+  .chip {
+    font-size: 10px;
+    padding: 2px 7px;
+  }
+
+  .composer-bottom {
+    gap: 5px;
+  }
+
+  .composer-bottom #provider-select {
+    max-width: 38%;
+  }
+}
+
+/* 侧边栏常见宽度（≤400）下隐藏「模式」标签，把宽度让给模式/平台/模型下拉 */
+@media (max-width: 400px) {
+  .mode-compact-label {
+    display: none;
+  }
+
+  .composer-bottom {
+    gap: 3px;
+  }
+
+  .composer-bottom .mode-compact {
+    flex: 0 0 auto;
+  }
+
+  .composer-bottom #mode-select {
+    flex: none;
+    /* v0.8：第三模式「定理名称查询」6 个汉字；88px 会裁掉末字，加宽到 96px 保证完整可读 */
+    width: 96px;
+    font-size: 11px;
+  }
+
+  /* v0.9：英文模式标签（Fill Mechanical Steps / Explain Lean Error / Look Up Theorems）较长，
+     窄侧边栏下让模式下拉独占一行（完整可读），平台/模型/刷新/发送落到第二行；
+     既不会裁掉标签，也不会横向溢出。中文仍保持单行。 */
+  html[lang="en"] .composer-bottom {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  html[lang="en"] .composer-bottom .mode-compact {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  html[lang="en"] .composer-bottom #mode-select {
+    flex: 1 1 100%;
+    width: 100%;
+    font-size: 11px;
+    padding-right: 15px;
+  }
+
+  html[lang="en"] .composer-bottom #provider-select {
+    flex: 1 1 92px;
+    max-width: none;
+  }
+
+  html[lang="en"] .composer-bottom #model-select {
+    flex: 1 1 108px;
+  }
+
+  .composer-bottom #refresh-models {
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+  }
+
+  .composer-bottom #provider-select {
+    flex: 0 0 80px;
+    max-width: none;
+  }
+
+  .composer-bottom #model-select {
+    flex: 1 1 84px;
+  }
+}
+
+@media (max-width: 320px) {
+  .topbar,
+  .messages,
+  .composer {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+
+  .brand-title {
+    font-size: 12px;
+  }
+
+  html[lang="en"] .brand-row {
+    gap: 4px;
+  }
+
+  html[lang="en"] .brand-title {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+
+  .version-badge {
+    padding: 0 4px;
+    font-size: 9.5px;
+  }
+
+  .header-btn {
+    width: 22px;
+    height: 22px;
+    font-size: 13px;
+  }
+
+  #more-menu {
+    font-size: 15px;
+  }
+
+  .chip {
+    font-size: 9.5px;
+    padding: 1px 6px;
+    line-height: 16px;
+  }
+
+  .context-panel {
+    left: 5px;
+    right: 5px;
+  }
+
+  .context-panel-body {
+    padding: 8px 8px 9px;
+  }
+
+  .composer-bottom {
+    gap: 3px;
+  }
+
+  .composer-bottom #mode-select {
+    /* v0.8：280px 侧边栏下也要完整显示「定理名称查询」（6 字 × 10.5px + 左右 padding） */
+    width: 88px;
+    font-size: 10.5px;
+    padding: 1px 15px 1px 4px;
+    background-position: right 4px center;
+  }
+
+  html[lang="en"] .composer-bottom #provider-select {
+    flex: 1 1 84px;
+  }
+
+  html[lang="en"] .composer-bottom #model-select {
+    flex: 1 1 90px;
+  }
+
+  .composer-bottom .select {
+    height: 24px;
+    padding: 1px 15px 1px 4px;
+    background-position: right 4px center;
+    font-size: 11px;
+  }
+
+  .composer-bottom #provider-select {
+    flex: 1 1 44px;
+    max-width: 36%;
+  }
+
+  .composer-bottom #model-select {
+    flex: 1 1 64px;
+  }
+
+  .composer-bottom #refresh-models {
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+  }
+
+  .send-btn {
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+  }
+
+  .diag-card {
+    padding: 4px 4px 4px 6px;
+    gap: 3px 4px;
+  }
+
+  .diag-main {
+    flex-basis: 84px;
+  }
+
+  .diag-title {
+    font-size: 11px;
+  }
+
+  .diag-message {
+    font-size: 10.5px;
+    line-height: 14px;
+  }
+
+  .diag-explain {
+    padding: 2px 6px;
+  }
+
+  .diag-count {
+    font-size: 9.5px;
+  }
+
+  .diag-select {
+    height: 22px;
+    font-size: 10px;
+    padding: 0 5px;
+  }
+
+  .diag-dismiss {
+    width: 20px;
+    height: 20px;
+  }
+
+  .goals-auto .switch-label {
+    display: none;
+  }
+
+  .msg-user .msg-body,
+  .msg-assistant .msg-body {
+    max-width: 100%;
+  }
+}
+
+/* 尊重系统“减少动态效果”设置 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1400, initial-scale=1">
+<title>UI 方案 C · Claude Code / Codex 任务流</title>
+<link rel="stylesheet" href="shared.css">
+</head>
+<body>
+<div class="stage">
+  <div class="app">
+    <div class="titlebar">
+      <div class="traffic"><i class="tl tl-r"></i><i class="tl tl-y"></i><i class="tl tl-g"></i></div>
+      <div class="cmdcenter">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+        <span>2026-AIL</span>
+      </div>
+      <div class="titlebar-tools">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18"/></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+      </div>
+    </div>
+    <div class="workspace">
+      <nav class="activity">
+        <div class="act-group">
+          <div class="act-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></div>
+          <div class="act-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></div>
+          <div class="act-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.3"/><circle cx="6" cy="19" r="2.3"/><circle cx="18" cy="8" r="2.3"/><path d="M6 7.3v9.4M18 10.3c0 3.5-3.1 4.1-6.2 4.6-2.2.4-4.3 1.2-5.2 2.5"/></svg><span class="act-badge">1</span></div>
+          <div class="act-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 5.5 18.5 12 7 18.5v-13Z"/></svg></div>
+          <div class="act-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M16.5 13v7M13 16.5h7"/></svg></div>
+          <div class="act-item brand active"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.4 3.6c.66 0 1.2.54 1.2 1.2v5.05h5.63c.66 0 1.2.54 1.2 1.2s-.54 1.2-1.2 1.2H5.6v7.15c0 .66-.54 1.2-1.2 1.2s-1.2-.54-1.2-1.2V4.8c0-.66.54-1.2 1.2-1.2Z"/><path d="M20.86 8.02c.47.47.47 1.23 0 1.7l-7.03 7.03a1.2 1.2 0 0 1-1.7 0l-3.38-3.38a1.2 1.2 0 1 1 1.7-1.7l2.53 2.53 6.18-6.18c.47-.47 1.23-.47 1.7 0Z"/></svg></div>
+        </div>
+        <div class="act-group">
+          <div class="act-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.5 3.1-5.5 7-5.5s7 2 7 5.5"/></svg></div>
+          <div class="act-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></svg></div>
+        </div>
+      </nav>
+      <aside class="sidebar">
+        <div class="side-head">
+          <span class="brand-mark"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.4 3.6c.66 0 1.2.54 1.2 1.2v5.05h5.63c.66 0 1.2.54 1.2 1.2s-.54 1.2-1.2 1.2H5.6v7.15c0 .66-.54 1.2-1.2 1.2s-1.2-.54-1.2-1.2V4.8c0-.66.54-1.2 1.2-1.2Z"/><path d="M20.86 8.02c.47.47.47 1.23 0 1.7l-7.03 7.03a1.2 1.2 0 0 1-1.7 0l-3.38-3.38a1.2 1.2 0 1 1 1.7-1.7l2.53 2.53 6.18-6.18c.47-.47 1.23-.47 1.7 0Z"/></svg></span>
+          <span class="side-title">Lean 证明助手</span>
+          <span class="version-pill">v0.6 预览</span>
+          <div class="side-tools"><span class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="icon-btn"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span></div>
+        </div>
+        <div class="status-strip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+          <span class="ss-strong">Exercises.lean</span>
+          <span class="auto-tag"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/></svg>自动上下文</span>
+          <span class="grow"></span>
+          <span class="ss-dot"></span>
+          <span>Lean 已就绪</span>
+        </div>
+
+        <div class="task-head">
+          <span class="th-title">任务流</span>
+          <span class="task-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>已完成 · 4 步</span>
+          <span class="grow"></span>
+          <span class="icon-btn sm"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
+        </div>
+
+        <div class="messages tight">
+          <div class="task-request">
+            <div class="tr-head">
+              <span class="who">你</span>
+              <span>刚刚</span>
+              <span class="grow" style="flex:1"></span>
+              <span>整份文件 · 18 行</span>
+            </div>
+            <div class="tr-text">把 Exercises.lean 里剩下的 <span class="inline-code">sorry</span> 补成机械步骤；第 12 行的报错也顺便解释一下。</div>
+            <div class="msg-tags">
+              <span class="auto-route-tag gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>整份 Exercises.lean</span>
+              <span class="auto-route-tag"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/></svg>自动上下文</span>
+            </div>
+          </div>
+
+          <div class="step-list">
+            <!-- 步骤 1 -->
+            <div class="step done">
+              <span class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+              <div class="step-row">
+                <span class="st-title">读取文件与 Lean 诊断</span>
+                <span class="st-right">18 行 · 1 处 sorry · 1 条诊断 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              </div>
+            </div>
+
+            <!-- 步骤 2 -->
+            <div class="step done">
+              <span class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+              <div class="step-row">
+                <span class="st-title">诊断摘要</span>
+                <span class="st-right">1 条 · 可折叠 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              </div>
+              <div class="step-body">
+                <div class="fold-card">
+                  <div class="fold-head">
+                    <svg class="f-ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9"/><path d="m8.8 8.8 6.4 6.4M15.2 8.8l-6.4 6.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+                    <span class="f-title">第 12 行 · 类型不匹配</span>
+                    <span class="f-sum">exact hx 与目标 x ≥ 0 不符</span>
+                    <span class="f-right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 步骤 3 -->
+            <div class="step done">
+              <span class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+              <div class="step-row">
+                <span class="st-title">补全第 16 行机械步骤</span>
+                <span class="st-right">1 处 · 已校验</span>
+              </div>
+              <div class="step-body">
+                <div class="step-card">
+                  <div class="step-card-head">
+                    <span class="sc-file">Exercises.lean</span>
+                    <span>· 第 16 行 sq_sub_sq</span>
+                    <span class="sc-right"><span class="chip green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Lean 校验通过</span></span>
+                  </div>
+                  <div class="diff">
+                    <div class="diff-line del"><span class="sign">-</span><span>  sorry</span></div>
+                    <div class="diff-line add"><span class="sign">+</span><span>  ring</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 步骤 4 -->
+            <div class="step done">
+              <span class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>
+              <div class="step-row">
+                <span class="st-title">解释第 12 行报错</span>
+                <span class="st-right">1.8s</span>
+              </div>
+              <div class="step-body">
+                <div class="explain-card">
+                  <div class="ec-head">
+                    <svg class="ec-err-ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9"/><path d="m8.8 8.8 6.4 6.4M15.2 8.8l-6.4 6.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+                    <span class="ec-title">第 12 行 · 类型不匹配</span>
+                    <span class="ec-tag">解释报错</span>
+                    <div class="ec-head-right">
+                      <span class="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="10" height="10" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>复制</span>
+                    </div>
+                  </div>
+                  <div class="ec-body">
+                    <div class="ec-sec">
+                      <span class="ec-k">根因</span>
+                      <div class="ec-v"><code>hx : x &gt; 0</code> 是严格不等式，目标 <code>x ≥ 0</code> 需要非严格不等式；<code>exact hx</code> 类型对不上。</div>
+                    </div>
+                    <div class="ec-sec">
+                      <span class="ec-k">建议</span>
+                      <div class="ec-v">用 <code>le_of_lt hx : 0 ≤ x</code> 转换一步，或直接 <code>linarith</code>。</div>
+                    </div>
+                  </div>
+                  <div class="diff-block">
+                    <div class="diff">
+                      <div class="diff-line del"><span class="sign">-</span><span>  exact hx</span></div>
+                      <div class="diff-line add"><span class="sign">+</span><span>  exact le_of_lt hx</span></div>
+                    </div>
+                  </div>
+                  <div class="ec-actions">
+                    <button class="btn btn-primary btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>应用修改</button>
+                    <button class="btn btn-soft btn-sm">继续问</button>
+                    <span class="grow"></span>
+                    <span class="ec-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5.5c0 4.2 2.8 7.3 7 9 4.2-1.7 7-4.8 7-9V6l-7-3Z"/><path d="m9 12 2.2 2.2L15.2 10"/></svg>应用后自动 Lean 校验</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="task-foot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>任务完成：1 处机械步骤已校验，1 处报错可应用修改</div>
+          </div>
+        </div>
+
+        <div class="composer-zone">
+          <div class="composer-box">
+            <div class="composer-top">
+              <span class="chip gold">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+                整份 Exercises.lean
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+              <span class="auto-tag"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/></svg>自动上下文</span>
+              <span class="grow"></span>
+            </div>
+            <div class="composer-input placeholder">继续这个任务，或输入新的请求…</div>
+            <div class="composer-foot">
+              <span class="model-chip">DeepSeek · V4.1-Flash <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              <span class="icon-btn sm"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
+              <span class="grow"></span>
+              <button class="send-btn" aria-label="发送"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+            </div>
+          </div>
+          <div class="composer-hint">
+            <span>任务流会保留每一步与校验结果</span>
+            <span class="grow"></span>
+            <span>Enter 发送 · Shift+Enter 换行</span>
+          </div>
+        </div>
+
+        <span class="pin" style="left: 246px; top: 47px;">1</span>
+        <span class="pin" style="left: 366px; top: 349px;">2</span>
+        <span class="pin" style="left: 378px; top: 283px;">3</span>
+        <span class="pin" style="left: 196px; top: 635px;">4</span>
+      </aside>
+
+      <main class="editor">
+        <div class="tabs">
+          <div class="tab active">
+            <span class="lean-ico">λ</span>
+            <span>Exercises.lean</span>
+            <span class="tab-err">1</span>
+            <span class="tab-close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></span>
+          </div>
+          <div class="tab inactive">
+            <span class="lean-ico">λ</span>
+            <span>Basics.lean</span>
+          </div>
+          
+          <div class="tabs-tools">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>
+            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+          </div>
+        </div>
+        <div class="crumbs">
+          <span>Mathematics in Lean</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+          <span>Exercises</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+          <span class="cur">le_of_pos</span>
+          <span class="crumb-right"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.4 3.6c.66 0 1.2.54 1.2 1.2v5.05h5.63c.66 0 1.2.54 1.2 1.2s-.54 1.2-1.2 1.2H5.6v7.15c0 .66-.54 1.2-1.2 1.2s-1.2-.54-1.2-1.2V4.8c0-.66.54-1.2 1.2-1.2Z"/><path d="M20.86 8.02c.47.47.47 1.23 0 1.7l-7.03 7.03a1.2 1.2 0 0 1-1.7 0l-3.38-3.38a1.2 1.2 0 1 1 1.7-1.7l2.53 2.53 6.18-6.18c.47-.47 1.23-.47 1.7 0Z"/></svg>Lean 4 · Mathlib</span>
+        </div>
+        <div class="code-area">
+          
+          <div class="code">
+            <div class="ln"><span class="lc"><span class="kw">import</span> Mathlib.Tactic</span></div>
+            <div class="ln"><span class="lc"><span class="kw">import</span> Mathlib.Data.Real.Basic</span></div>
+            <div class="ln"><span class="lc"></span></div>
+            <div class="ln"><span class="lc"><span class="kw">namespace</span> Exercises</span></div>
+            <div class="ln"><span class="lc"></span></div>
+            <div class="ln"><span class="lc"><span class="com">/-- 练习 1：加法交换律 -/</span></span></div>
+            <div class="ln"><span class="lc"><span class="kw">theorem</span> add_comm' (a b : <span class="typ">ℕ</span>) : a + b = b + a := <span class="kw">by</span></span></div>
+            <div class="ln"><span class="lc">  <span class="tac">omega</span></span></div>
+            <div class="ln"><span class="lc"></span></div>
+            <div class="ln"><span class="lc"><span class="com">/-- 练习 2：正数蕴含非负 -/</span></span></div>
+            <div class="ln"><span class="lc"><span class="kw">theorem</span> le_of_pos (x : <span class="typ">ℝ</span>) (hx : x &gt; 0) : x ≥ 0 := <span class="kw">by</span></span></div>
+            <div class="ln err"><span class="g-ico"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9"/><path d="m8.8 8.8 6.4 6.4M15.2 8.8l-6.4 6.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span><span class="lc">  <span class="tac">exact</span> <span class="squiggle">hx</span></span></div>
+            <div class="ln"><span class="lc"></span></div>
+            <div class="ln"><span class="lc"><span class="com">/-- 练习 3：平方差公式 -/</span></span></div>
+            <div class="ln"><span class="lc"><span class="kw">theorem</span> sq_sub_sq (a b : <span class="typ">ℝ</span>) : a^2 - b^2 = (a - b) * (a + b) := <span class="kw">by</span></span></div>
+            <div class="ln"><span class="lc">  <span class="tac">ring</span></span></div>
+            <div class="ln"><span class="lc"></span></div>
+            <div class="ln"><span class="lc"><span class="com">/-- 练习 4：加法结合律 -/</span></span></div>
+            <div class="ln"><span class="lc"><span class="kw">theorem</span> add_assoc' (a b c : <span class="typ">ℕ</span>) : a + b + c = a + (b + c) := <span class="kw">by</span></span></div>
+            <div class="ln"><span class="lc">  <span class="tac">omega</span></span></div>
+            <div class="ln"><span class="lc"></span></div>
+            <div class="ln"><span class="lc"><span class="com">/-- 练习 5：数值计算 -/</span></span></div>
+            <div class="ln"><span class="lc"><span class="kw">theorem</span> two_add_two : 2 + 2 = 4 := <span class="kw">by</span></span></div>
+            <div class="ln"><span class="lc">  <span class="tac">norm_num</span></span></div>
+            <div class="ln"><span class="lc"></span></div>
+            <div class="ln"><span class="lc"><span class="com">/-- 练习 6：分配律 -/</span></span></div>
+            <div class="ln"><span class="lc"><span class="kw">theorem</span> mul_add' (a b c : <span class="typ">ℕ</span>) : (a + b) * c = a * c + b * c := <span class="kw">by</span></span></div>
+            <div class="ln"><span class="lc">  <span class="tac">ring</span></span></div>
+            <div class="ln"><span class="lc"></span></div>
+            <div class="ln"><span class="lc"><span class="kw">end</span> Exercises</span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-tab active">问题 <span class="panel-count">1</span></span>
+            <span class="panel-tab">输出</span>
+            <span class="panel-tab">终端</span>
+            <div class="panel-tools">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="prob-row error">
+              <svg class="p-ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9"/><path d="m8.8 8.8 6.4 6.4M15.2 8.8l-6.4 6.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+              <span class="prob-file">Exercises.lean</span>
+              <span class="prob-loc">12:8</span>
+              <span class="prob-msg">类型不匹配：<code>hx : x &gt; 0</code> 不能作为 <code>x ≥ 0</code> 的证明</span>
+              <span class="prob-src">Lean 4</span>
+            </div>
+          </div>
+        </div>
+        
+
+      </main>
+    </div>
+    <div class="statusbar">
+      <div class="sb-group">
+        <span class="sb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="8" r="2.2"/><path d="M6 7.2v9.6M18 10.2c0 3.4-3.2 3.9-6.2 4.4-2 .4-4 1.1-4.9 2.3"/></svg>main*</span>
+        <span class="sb-item err"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6M15 9l-6 6"/></svg>1</span>
+        <span class="sb-item warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 21 19.5H3L12 4Z"/><path d="M12 9.5v4.3M12 16.4v.2"/></svg>1</span>
+        
+        <span class="sb-item brand"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.4 3.6c.66 0 1.2.54 1.2 1.2v5.05h5.63c.66 0 1.2.54 1.2 1.2s-.54 1.2-1.2 1.2H5.6v7.15c0 .66-.54 1.2-1.2 1.2s-1.2-.54-1.2-1.2V4.8c0-.66.54-1.2 1.2-1.2Z"/><path d="M20.86 8.02c.47.47.47 1.23 0 1.7l-7.03 7.03a1.2 1.2 0 0 1-1.7 0l-3.38-3.38a1.2 1.2 0 1 1 1.7-1.7l2.53 2.53 6.18-6.18c.47-.47 1.23-.47 1.7 0Z"/></svg>Lean 4 · Mathlib</span>
+      </div>
+      <div class="sb-group">
+        <span class="sb-item">Ln 12, Col 10</span>
+        <span class="sb-item">Spaces: 2</span>
+        <span class="sb-item">UTF-8</span>
+        <span class="sb-item">LF</span>
+        
+        <span class="sb-item">Lean</span>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <div class="notes-eyebrow">UI 方案 C · 整体布局</div>
+    <h1 class="notes-title">Claude Code / Codex 任务流</h1>
+    <p class="notes-sub">把一次请求当成任务来执行：读取 → 校验 → 解释 → 建议；步骤可折叠、过程可追溯。</p>
+    <div class="notes-badges"><span class="n-badge solid">任务流</span><span class="n-badge">过程可追溯</span><span class="n-badge">成本 中–高</span></div>
+
+    <div class="notes-sep"></div>
+    <div class="notes-label">关键设计</div>
+
+    <div class="note">
+      <span class="note-num">1</span>
+      <div>
+        <div class="note-title">顶部轻量状态</div>
+        <div class="note-desc">当前文件、自动上下文与 Lean 就绪状态一目了然；不堆设置、不占首屏。</div>
+      </div>
+    </div>
+    <div class="note">
+      <span class="note-num">2</span>
+      <div>
+        <div class="note-title">单列任务流</div>
+        <div class="note-desc">用户请求 → 读取错误 → 补全 / 校验 → 解释与建议，每步可折叠；比聊天气泡更利于回看。</div>
+      </div>
+    </div>
+    <div class="note">
+      <span class="note-num">3</span>
+      <div>
+        <div class="note-title">诊断摘要折叠卡</div>
+        <div class="note-desc">报错先以一行摘要出现，展开才看根因与 diff；多错误时不刷屏，主流程不被长解释打断。</div>
+      </div>
+    </div>
+    <div class="note">
+      <span class="note-num">4</span>
+      <div>
+        <div class="note-title">结果可执行</div>
+        <div class="note-desc">补全展示 diff 与「Lean 校验通过」；解释带「应用修改 / 继续问」，下一步明确。</div>
+      </div>
+    </div>
+
+    <div class="notes-spacer"></div>
+
+    <div class="combo">
+      <span class="combo-k">推荐搭配</span>
+      <span class="combo-v"><b>C + 2</b> 保存后自动解释</span>
+    </div>
+    <div class="tradeoff">
+      <div class="tradeoff-row fit"><span class="tradeoff-k">适合</span><span>复杂任务、一次多步（补全 + 校验 + 解释）、想回看过程；熟悉 Claude Code / Codex 的用户。</span></div>
+      <div class="tradeoff-row cost"><span class="tradeoff-k">成本</span><span>中–高：需要任务步骤模型、折叠状态与流式事件映射；消息区改造成本最高。</span></div>
+      <div class="tradeoff-row risk"><span class="tradeoff-k">风险</span><span>简单问答显得重；步骤多时侧栏滚动长，需要好的默认折叠；与现有气泡消息差异较大。</span></div>
+    </div>
+    <div class="notes-foot">
+      <span class="nf-brand"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.4 3.6c.66 0 1.2.54 1.2 1.2v5.05h5.63c.66 0 1.2.54 1.2 1.2s-.54 1.2-1.2 1.2H5.6v7.15c0 .66-.54 1.2-1.2 1.2s-1.2-.54-1.2-1.2V4.8c0-.66.54-1.2 1.2-1.2Z"/><path d="M20.86 8.02c.47.47.47 1.23 0 1.7l-7.03 7.03a1.2 1.2 0 0 1-1.7 0l-3.38-3.38a1.2 1.2 0 1 1 1.7-1.7l2.53 2.53 6.18-6.18c.47-.47 1.23-.47 1.7 0Z"/></svg>Lean 证明助手 · 设计提案</span>
+      <span>示意稿 · 示例数据</span>
+    </div>
+  </aside>
+</div>
+</body>
+</html>

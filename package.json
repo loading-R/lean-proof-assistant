@@ -1,0 +1,361 @@
+{
+  "name": "lean-proof-coach",
+  "displayName": "Lean 证明助手",
+  "description": "Lean 4 形式化证明的 AI 助手：支持「补充机械步骤」「解释 Lean 报错」「定理名称查询」三个功能；机械步骤用本地 Lean/Mathlib 编译校验，查证定理名先本地 #check 再 Loogle 检索；支持 DeepSeek / OpenAI / Anthropic / Gemini / 自定义 API 平台与 Codex（ChatGPT 订阅）；API Key 按平台保存在 VS Code 密钥库，Codex 使用本机 CLI 的 ChatGPT 订阅额度、无需 API Key。",
+  "version": "0.9.0",
+  "publisher": "local-dev",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "lean",
+    "lean4",
+    "mathlib",
+    "proof",
+    "assistant",
+    "deepseek",
+    "openai",
+    "anthropic",
+    "claude",
+    "gemini",
+    "codex",
+    "chatgpt",
+    "证明助手"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onView:leanProofCoach.chat",
+    "onLanguage:lean4"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "leanProofCoach",
+          "title": "Lean 证明助手",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "leanProofCoach": [
+        {
+          "type": "webview",
+          "id": "leanProofCoach.chat",
+          "name": "证明助手"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "leanProofCoach.openChat",
+        "title": "打开聊天面板"
+      },
+      {
+        "command": "leanProofCoach.fillDirtyWork",
+        "title": "补充机械步骤"
+      },
+      {
+        "command": "leanProofCoach.fixErrors",
+        "title": "解释 Lean 报错"
+      },
+      {
+        "command": "leanProofCoach.lookupTheorem",
+        "title": "查询定理名称…"
+      },
+      {
+        "command": "leanProofCoach.checkFile",
+        "title": "用 Lean 校验当前文件"
+      },
+      {
+        "command": "leanProofCoach.setApiKey",
+        "title": "设置 API Key"
+      },
+      {
+        "command": "leanProofCoach.clearApiKey",
+        "title": "清除 API Key"
+      },
+      {
+        "command": "leanProofCoach.selectProvider",
+        "title": "选择 API 平台"
+      },
+      {
+        "command": "leanProofCoach.selectModel",
+        "title": "选择模型"
+      },
+      {
+        "command": "leanProofCoach.codexLogin",
+        "title": "登录 Codex（订阅）"
+      },
+      {
+        "command": "leanProofCoach.codexStatus",
+        "title": "查看 Codex 登录状态"
+      },
+      {
+        "command": "leanProofCoach.openSettings",
+        "title": "打开设置"
+      },
+      {
+        "command": "leanProofCoach.openSystemPrompt",
+        "title": "打开系统提示词"
+      },
+      {
+        "command": "leanProofCoach.openPromptFiles",
+        "title": "打开提示词文件（选择）"
+      },
+      {
+        "command": "leanProofCoach.newSession",
+        "title": "新建会话"
+      },
+      {
+        "command": "leanProofCoach.restartBackend",
+        "title": "重启后端"
+      },
+      {
+        "command": "leanProofCoach.showOutput",
+        "title": "查看后端日志"
+      },
+      {
+        "command": "leanProofCoach.selectContextFile",
+        "title": "选择上下文 Lean 文件"
+      },
+      {
+        "command": "leanProofCoach.refreshGoals",
+        "title": "刷新目标状态"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "leanProofCoach.fillDirtyWork",
+          "when": "editorHasSelection || resourceLangId == lean4",
+          "group": "navigation@10"
+        },
+        {
+          "command": "leanProofCoach.fixErrors",
+          "when": "editorHasSelection || resourceLangId == lean4",
+          "group": "navigation@11"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "leanProofCoach.openChat",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.fillDirtyWork",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.fixErrors",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.lookupTheorem",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.checkFile",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.setApiKey",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.clearApiKey",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.selectProvider",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.selectModel",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.codexLogin",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.codexStatus",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.openSettings",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.openSystemPrompt",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.openPromptFiles",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.newSession",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.restartBackend",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.showOutput",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.selectContextFile",
+          "when": "true"
+        },
+        {
+          "command": "leanProofCoach.refreshGoals",
+          "when": "true"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Lean 证明助手",
+      "properties": {
+        "leanProofCoach.language": {
+          "type": "string",
+          "default": "zh-CN",
+          "enum": [
+            "zh-CN",
+            "en"
+          ],
+          "enumDescriptions": [
+            "简体中文（默认）",
+            "English"
+          ],
+          "scope": "window",
+          "description": "界面语言 / UI language：简体中文（zh-CN，默认）或 English（en）。影响聊天面板、⋯ 菜单、扩展的 QuickPick / InputBox / 确认框 / 通知，以及发给后端的提示词语言（中文 prompts/ 或英文 prompts/en/）；切换后立即生效，也可在聊天面板右上角 ⋯ 菜单顶部的「Language / 语言」切换。",
+          "markdownDescription": "**界面语言 / UI language**：`zh-CN`（简体中文，默认）或 `en`（English）。\n\n- 切换后立即生效：聊天面板、⋯ 菜单、扩展的 QuickPick / InputBox / 确认框 / 通知，以及发给后端的提示词语言（中文 `prompts/` / 英文 `prompts/en/`）都会按所选语言显示；\n- 也可以在聊天面板右上角 ⋯ 菜单顶部的「Language / 语言」中切换；\n- **UI language**: `zh-CN` (Simplified Chinese, default) or `en` (English). Takes effect immediately for the chat panel, the ⋯ menu, extension dialogs/notifications, and the language of prompts sent to the backend."
+        },
+        "leanProofCoach.provider": {
+          "type": "string",
+          "default": "deepseek",
+          "enum": [
+            "deepseek",
+            "openai",
+            "anthropic",
+            "gemini",
+            "custom",
+            "codex"
+          ],
+          "enumDescriptions": [
+            "DeepSeek（OpenAI 兼容协议）",
+            "OpenAI (GPT)（OpenAI 兼容协议）",
+            "Anthropic（Claude，Messages 协议）",
+            "Google Gemini（OpenAI 兼容协议）",
+            "自定义（OpenAI 兼容服务，必须填写 Base URL）",
+            "Codex（ChatGPT 订阅）（使用本机 Codex CLI 的 ChatGPT 订阅额度，无需 API Key）"
+          ],
+          "scope": "window",
+          "description": "当前使用的 API 平台（默认 deepseek）。切换平台后 API Key、Base URL、模型都按该平台生效；聊天输入框下方的平台下拉框也可切换。API 配置区：leanProofCoach.provider → model → baseUrl → apiKey。API Key 推荐用命令面板的「设置 API Key」写入 VS Code 密钥库（分平台保存），「清除 API Key」可清除当前平台的 Key；也可在 leanProofCoach.apiKey 设置项中临时输入，扩展会立即存入密钥库并清空该项（不长期保留明文，注意 Settings Sync 风险）。Codex（ChatGPT 订阅）使用本机 Codex CLI 的 ChatGPT 订阅额度，无需 API Key：请先用命令「登录 Codex（订阅）」完成登录，可用「查看 Codex 登录状态」确认；Codex CLI 路径在 leanProofCoach.codexPath 中设置（留空自动探测）。"
+        },
+        "leanProofCoach.model": {
+          "type": "string",
+          "default": "deepseek-flash",
+          "scope": "window",
+          "description": "使用的模型 id（默认 deepseek-flash；切换平台时会重置为该平台默认/首个模型；Codex（ChatGPT 订阅）平台为 default，表示由 Codex 自动选择模型；也可在聊天输入框下方的模型下拉框切换）。"
+        },
+        "leanProofCoach.baseUrl": {
+          "type": "string",
+          "default": "",
+          "scope": "window",
+          "description": "覆盖当前平台默认 Base URL（留空 = 平台默认；自定义 custom 平台必填）。末尾不要带 /。Webview 不再提供 Base URL 输入，请在此设置中配置。Codex（ChatGPT 订阅）不使用 Base URL。"
+        },
+        "leanProofCoach.apiKey": {
+          "type": "string",
+          "default": "",
+          "scope": "window",
+          "description": "当前平台的 API Key（临时输入）：填写后扩展会立即保存到 VS Code 密钥库（按平台分存）并清空此项，不长期保留明文；推荐改用命令「设置 API Key」/「清除 API Key」；Codex（ChatGPT 订阅）无需 API Key。注意：清空前极短时间内明文可能已写入 settings.json，若启用 Settings Sync 也可能被同步，建议优先用命令。",
+          "markdownDescription": "**当前平台**的 API Key（临时输入，不建议长期停留在 `settings.json`）。填写后扩展会**立即**把它保存到 VS Code 密钥库（SecretStorage，按 `leanProofCoach.provider` 对应的平台分别保存），并**清空此项**，不把明文长期留在设置里。\n\n- 当前平台需要 API Key 时：写入密钥库 → 清空此设置 → 刷新该平台模型 → 提示已保存；\n- 当前平台为 Codex（ChatGPT 订阅）等无需 Key 的平台时：只清空此设置并提示无需 Key（Codex 请用 [登录 Codex（订阅）](command:leanProofCoach.codexLogin)）；\n- 推荐使用命令写入：[设置 API Key](command:leanProofCoach.setApiKey) · [清除 API Key](command:leanProofCoach.clearApiKey)；\n- **安全提醒**：输入后到扩展自动清空前的极短时间内，明文仍可能写入 `settings.json`；若启用了 VS Code **Settings Sync**，也可能被同步到其他设备或历史记录。因此优先用命令写入密钥库，不要长期把 Key 保存在设置中。\n\n[设置 API Key](command:leanProofCoach.setApiKey) · [清除 API Key](command:leanProofCoach.clearApiKey)"
+        },
+        "leanProofCoach.codexPath": {
+          "type": "string",
+          "default": "",
+          "scope": "window",
+          "description": "Codex CLI 路径（设置项 leanProofCoach.codexPath；用于「Codex（ChatGPT 订阅）」平台，无需 API Key）。留空自动探测：环境变量 CODEX_CLI_PATH → ChatGPT.app 内置路径（/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex）→ PATH 与常见安装位置。",
+          "markdownDescription": "Codex CLI 可执行文件路径（设置项 `leanProofCoach.codexPath`；用于「Codex（ChatGPT 订阅）」平台；使用 ChatGPT 订阅额度，**无需 API Key**）。留空自动探测：环境变量 `CODEX_CLI_PATH` → macOS ChatGPT.app 内置路径（`/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex`）→ PATH 与常见安装位置；填写后优先使用该路径。\n\n[登录 Codex（订阅）](command:leanProofCoach.codexLogin) · [查看 Codex 登录状态](command:leanProofCoach.codexStatus)"
+        },
+        "leanProofCoach.pythonPath": {
+          "type": "string",
+          "default": "python3",
+          "scope": "window",
+          "description": "启动 Python 后端所用的解释器路径（可写绝对路径，如 /opt/homebrew/bin/python3.12）。修改后需重启后端。"
+        },
+        "leanProofCoach.leanEnvPath": {
+          "type": "string",
+          "default": "",
+          "scope": "window",
+          "description": "Lean 校验所用的 lake 工程目录（含 lakefile.toml）。留空则自动探测（LEAN_COACH_ENV、项目内 lean-env、~/mathematics_in_lean）。"
+        },
+        "leanProofCoach.checkAfterApply": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "description": "应用修改后自动用本地 Lean 校验应用后的整份文件；未通过时询问是否让助手根据报错继续解释/修复。"
+        },
+        "leanProofCoach.temperature": {
+          "type": "number",
+          "default": 0.3,
+          "scope": "window",
+          "description": "模型采样温度（0~2，证明类任务建议 0.1~0.4）。"
+        },
+        "leanProofCoach.maxHistoryTurns": {
+          "type": "number",
+          "default": 8,
+          "scope": "window",
+          "description": "每次请求附带的最近对话轮数（一轮 = 用户 + 助手）。"
+        },
+        "leanProofCoach.systemPromptPath": {
+          "type": "string",
+          "default": "",
+          "scope": "window",
+          "markdownDescription": "自定义系统提示词文件路径。留空则使用扩展内置的 `prompts/system_prompt.md`（两个功能的提示词仍读 `prompts/fill_mechanical.md` 与 `prompts/explain_error.md`）。这是一个**完整替换**通用系统提示词的入口；若只想在内置提示词之后追加规则，请用下方 `leanProofCoach.promptAppend.*` 设置。\n\n可直接用命令打开编辑：[打开系统提示词](command:leanProofCoach.openSystemPrompt) · [选择提示词文件](command:leanProofCoach.openPromptFiles)"
+        },
+        "leanProofCoach.promptAppend.general": {
+          "type": "string",
+          "default": "",
+          "editPresentation": "multilineText",
+          "scope": "window",
+          "markdownDescription": "**在通用系统提示词之后追加**的自定义规则（多行文本，可留空）。内置提示词规则仍然生效，这里只追加、不覆盖也不删除内置规则。若想**完整替换**通用系统提示词，请使用 `leanProofCoach.systemPromptPath`。API Key 请用命令「设置 API Key」保存到密钥库，不要写在这里。\n\n[打开系统提示词](command:leanProofCoach.openSystemPrompt) · [选择提示词文件](command:leanProofCoach.openPromptFiles)"
+        },
+        "leanProofCoach.promptAppend.fillMechanical": {
+          "type": "string",
+          "default": "",
+          "editPresentation": "multilineText",
+          "scope": "window",
+          "markdownDescription": "在「补充机械步骤」（`fill_mechanical`）模式的提示词之后**追加**的自定义规则（多行文本，可留空）。内置提示词规则仍然生效，这里只追加、不覆盖也不删除内置规则。若想完整替换通用系统提示词，请使用 `leanProofCoach.systemPromptPath`。\n\n[打开提示词文件](command:leanProofCoach.openPromptFiles)"
+        },
+        "leanProofCoach.promptAppend.explainError": {
+          "type": "string",
+          "default": "",
+          "editPresentation": "multilineText",
+          "scope": "window",
+          "markdownDescription": "在「解释 Lean 报错」（`explain_error`）模式的提示词之后**追加**的自定义规则（多行文本，可留空）。内置提示词规则仍然生效，这里只追加、不覆盖也不删除内置规则。若想完整替换通用系统提示词，请使用 `leanProofCoach.systemPromptPath`。\n\n[打开提示词文件](command:leanProofCoach.openPromptFiles)"
+        },
+        "leanProofCoach.autoOpenWithLeanFile": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "description": "打开或切换到 Lean（.lean / lean4）文件时，自动聚焦左侧「Lean 证明助手」聊天面板（每个窗口只自动打开一次）。"
+        },
+        "leanProofCoach.autoGoals": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "description": "光标或选区移动时自动刷新 Lean LSP 目标状态（关闭后只能点面板上的“刷新”按钮）。"
+        }
+      }
+    }
+  }
+}

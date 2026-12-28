@@ -1,0 +1,55 @@
+# Lean 证明助手 —— vsix 打包排除清单
+# 说明：.vscodeignore 采用“排除式”规则；未列出的文件会被打进扩展包。
+# 保留：extension.js、package.json、media/、python/、prompts/、README.md、.vscodeignore 自身。
+# 注意：scripts/package_vsix.py 会自行排除同样的开发目录；这里是给 vsce 兼容用的。
+
+# 用户密钥：绝不能进扩展包
+.env
+.env.*
+**/.env
+**/.env.*
+
+# 开发 / 测试 / 文档 / 打包脚本
+demo/
+demo/**
+tests/
+tests/**
+scripts/
+scripts/**
+docs/
+docs/**
+
+# Python 缓存与编译产物
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+.pytest_cache/
+.mypy_cache/
+**/.mypy_cache/
+
+# 打包 / 日志产物
+*.vsix
+*.log
+demo/output/
+
+# 版本控制与本地配置
+.git/
+.gitignore
+.gitattributes
+.github/
+.vscode/
+.vscode-test/
+node_modules/
+**/.DS_Store
+*~
+*.swp
+
+# 其他本地产物
+coverage/
+dist/
+out/
+*.tsbuildinfo
+
+# 后端开发期单测（运行时不需要）
+python/tests/
+python/tests/**

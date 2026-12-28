@@ -1,0 +1,21 @@
+{
+  "_comment": "Lean 证明助手 v0.3 demo 任务（协议 docs/PROTOCOL.md §10、§15）。只有两个功能：fill_mechanical（补充机械步骤，check_lean=true，回答里最后一个 ```lean 代码块会被 Lean 真实编译，允许保留 sorry warning、不允许 error）与 explain_error（解释 Lean 报错，check_lean=false，不要求编译）。demo/prompt_lab.py 用真实 API 验证这两个任务。",
+  "tasks": [
+    {
+      "id": "fill-mechanical-linarith",
+      "title": "补充机械步骤：线性不等式（含一个保留 sorry 的归纳洞）",
+      "mode": "fill_mechanical",
+      "text": "这是我写到一半的 Lean 文件。注释里标了 TODO 的小洞都是机械步骤，帮我补全；需要归纳的那个洞（sum_odd）不是机械步骤，请不要动、保留 sorry。补完请把完整的 Lean 文件放在最后一个 ```lean 代码块里（保留原有 import 和其它内容），方便我直接编译。",
+      "context": "import Mathlib\n\n-- (A) 机械步骤：线性不等式的小洞\nexample (a b : ℝ) (ha : a ≥ 1) (hb : b ≥ 2) : 2 * a + 3 * b ≥ 8 := by\n  have h1 : 2 * a ≥ 2 := by sorry -- TODO: 机械洞，用 ha 推出\n  have h2 : 3 * b ≥ 6 := by sorry -- TODO: 机械洞，用 hb 推出\n  linarith\n\n-- (B) 主定理：这个洞需要归纳，先不要动，保留 sorry\ntheorem sum_odd (n : ℕ) : (∑ k ∈ Finset.range n, (2 * k + 1)) = n ^ 2 := by\n  sorry -- TODO: 这个洞非机械，保留\n",
+      "check_lean": true
+    },
+    {
+      "id": "explain-error-le-type",
+      "title": "解释 Lean 报错：把严格不等式当非严格不等式用",
+      "mode": "explain_error",
+      "text": "Lean 在第 4 行 `exact hx` 处报错：`Type mismatch: hx has type x > 0 but is expected to have type x ≥ 0`。帮我解释一下为什么错、根因具体是什么（缺哪个条件）、该怎么修改。不要给我能直接粘贴关闭这个目标的完整证明；仍需证明的条件用 `have ... := by sorry` 写出来就行，不确定的引理名标 TODO。",
+      "context": "import Mathlib\n\nexample (x : ℝ) (hx : x > 0) : x ≥ 0 := by\n  exact hx\n",
+      "check_lean": false
+    }
+  ]
+}
